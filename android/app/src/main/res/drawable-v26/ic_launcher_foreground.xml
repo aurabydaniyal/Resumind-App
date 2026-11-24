@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+
+    <!-- Document sheet with folded top-right corner (safe zone 24..84) -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M34,27 L60,27 L71,38 L71,76 L34,76 Z" />
+
+    <!-- Folded corner flap -->
+    <path
+        android:fillColor="#BFDBFE"
+        android:pathData="M60,27 L60,38 L71,38 Z" />
+
+    <!-- Resume lines -->
+    <path
+        android:pathData="M41,47 L63,47"
+        android:strokeWidth="3.6"
+        android:strokeLineCap="round"
+        android:strokeColor="#2563EB" />
+    <path
+        android:pathData="M41,56 L63,56"
+        android:strokeWidth="3.6"
+        android:strokeLineCap="round"
+        android:strokeColor="#2563EB" />
+    <path
+        android:pathData="M41,65 L52,65"
+        android:strokeWidth="3.6"
+        android:strokeLineCap="round"
+        android:strokeColor="#2563EB" />
+
+    <!-- AI 4-point spark (blue halo + white core) -->
+    <path
+        android:pathData="M72,53 C73.7,66.3 76.7,69.3 90,71 C76.7,72.7 73.7,75.7 72,89 C70.3,75.7 67.3,72.7 54,71 C67.3,69.3 70.3,66.3 72,53 Z"
+        android:strokeWidth="4.2"
+        android:strokeLineJoin="round"
+        android:strokeColor="#1D4ED8"
+        android:fillColor="#FFFFFF" />
+</vector>

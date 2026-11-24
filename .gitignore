@@ -1,0 +1,125 @@
+# =============================================================================
+# Resumind AI (Flutter Mobile) — Git Ignore Rules
+# Excludes downloaded dependencies, build outputs, IDE caches, and secrets.
+# =============================================================================
+
+# Miscellaneous & OS Junk
+*.class
+*.log
+*.pyc
+*.swp
+*.bak
+*.tmp
+*.temp
+*~
+.DS_Store
+Thumbs.db
+Desktop.ini
+.atom/
+.build/
+.buildlog/
+.history
+.svn/
+.swiftpm/
+migrate_working_dir/
+
+# Secrets, Environment & Signing Credentials (NEVER COMMIT)
+.env
+.env.*
+*.env
+!.env.example
+secrets.json
+*secret*.json
+service-account*.json
+google-services.json
+GoogleService-Info.plist
+key.properties
+**/key.properties
+*.keystore
+**/*.keystore
+*.jks
+**/*.jks
+*.p12
+*.pfx
+*.pem
+*.key
+*.cer
+*.der
+*.mobileprovision
+
+# IntelliJ / Android Studio
+*.iml
+*.ipr
+*.iws
+.idea/
+local.properties
+**/local.properties
+
+# VS Code
+.vscode/
+
+# Flutter / Dart / Pub Downloaded Dependencies & Tool Caches
+**/doc/api/
+**/ios/Flutter/.last_build_id
+.dart_tool/
+.flutter-plugins
+.flutter-plugins-dependencies
+.packages
+.pub-cache/
+.pub/
+/build/
+**/build/
+/coverage/
+.widget_preview/
+
+# Compiled Binaries & Installers
+*.apk
+*.aab
+*.ap_
+*.dex
+*.ipa
+*.dSYM.zip
+*.dSYM
+*.exe
+*.dll
+*.so
+*.dylib
+
+# Android / Gradle Build & Cache
+/android/.gradle/
+/android/captures/
+/android/gradlew
+/android/gradlew.bat
+/android/local.properties
+/android/app/debug/
+/android/app/profile/
+/android/app/release/
+**/GeneratedPluginRegistrant.java
+**/GeneratedPluginRegistrant.kt
+.gradle/
+.cxx/
+.externalNativeBuild/
+
+# iOS / macOS / CocoaPods Dependencies
+**/ios/Pods/
+**/macos/Pods/
+**/ios/.symlinks/
+**/macos/.symlinks/
+**/ios/Flutter/Flutter.framework
+**/ios/Flutter/Flutter.podspec
+**/ios/Flutter/Generated.xcconfig
+**/ios/Flutter/ephemeral/
+**/macos/Flutter/ephemeral/
+**/ios/Runner/GeneratedPluginRegistrant.*
+xcuserdata/
+*.xcworkspace/xcuserdata/
+
+# Windows / Linux / Web Ephemeral Plugin Directories
+/windows/flutter/ephemeral/
+/linux/flutter/ephemeral/
+/windows/flutter/generated_plugin_registrant.*
+/linux/flutter/generated_plugin_registrant.*
+
+# Symbolication & Obfuscation Maps
+app.*.symbols
+app.*.map.json

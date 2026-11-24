@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="192dp"
+    android:height="192dp"
+    android:viewportWidth="288"
+    android:viewportHeight="288">
+
+    <!-- Soft ambient blue aura inside Android 12+ circular safe zone -->
+    <path android:pathData="M144,54 A90,90 0 1,0 144,234 A90,90 0 1,0 144,54 Z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:centerX="144"
+                android:centerY="144"
+                android:gradientRadius="88"
+                android:type="radial">
+                <item android:color="#403B82F6" android:offset="0.0" />
+                <item android:color="#00000000" android:offset="1.0" />
+            </gradient>
+        </aapt:attr>
+    </path>
+
+    <!-- Blue squircle tile (94..194) -->
+    <path android:pathData="M122,94 L166,94 Q194,94 194,122 L194,166 Q194,194 166,194 L122,194 Q94,194 94,166 L94,122 Q94,94 122,94 Z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:startX="94"
+                android:startY="94"
+                android:endX="194"
+                android:endY="194"
+                android:type="linear">
+                <item android:color="#60A5FA" android:offset="0.0" />
+                <item android:color="#2563EB" android:offset="0.55" />
+                <item android:color="#1E40AF" android:offset="1.0" />
+            </gradient>
+        </aapt:attr>
+    </path>
+    <path
+        android:pathData="M122,94 L166,94 Q194,94 194,122 L194,166 Q194,194 166,194 L122,194 Q94,194 94,166 L94,122 Q94,94 122,94 Z"
+        android:strokeWidth="1.6"
+        android:strokeColor="#47FFFFFF"
+        android:fillColor="#00000000" />
+
+    <!-- Document + fold -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M122,113 L147,113 L162,128 L162,173 L122,173 Z" />
+    <path
+        android:fillColor="#BFDBFE"
+        android:pathData="M147,113 L147,128 L162,128 Z" />
+
+    <!-- Resume lines -->
+    <path
+        android:pathData="M130,137 L153,137 M130,148 L153,148 M130,159 L141,159"
+        android:strokeWidth="4.4"
+        android:strokeLineCap="round"
+        android:strokeColor="#2563EB" />
+
+    <!-- Spark -->
+    <path
+        android:pathData="M163,144 C165.1,161.6 169.4,165.9 185,166 C169.4,166.1 165.1,170.4 163,188 C160.9,170.4 156.6,166.1 141,166 C156.6,165.9 160.9,161.6 163,144 Z"
+        android:strokeWidth="4.6"
+        android:strokeLineJoin="round"
+        android:strokeColor="#1D4ED8"
+        android:fillColor="#FFFFFF" />
+</vector>
