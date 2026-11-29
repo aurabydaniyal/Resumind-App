@@ -10,6 +10,22 @@ import '../models/resume_model.dart';
 import '../widgets/templates/template_helpers.dart';
 
 class ResumePdfGenerator {
+  static bool _hasUnicodeFonts = false;
+  static String get _dot => _hasUnicodeFonts ? '•' : '|';
+  static String get _emDash => _hasUnicodeFonts ? '—' : '-';
+
+  static String _safe(String text) {
+    if (_hasUnicodeFonts) return text;
+    return text
+        .replaceAll('—', '-')
+        .replaceAll('–', '-')
+        .replaceAll('•', '*')
+        .replaceAll('“', '"')
+        .replaceAll('”', '"')
+        .replaceAll('’', "'")
+        .replaceAll('‘', "'");
+  }
+
   static PdfColor _toPdfColor(Color color) {
     return PdfColor(color.r, color.g, color.b, color.a);
   }
@@ -42,6 +58,7 @@ class ResumePdfGenerator {
     pw.Font italicFont = pw.Font.helveticaOblique();
     pw.Font serifFont = pw.Font.times();
     pw.Font serifBold = pw.Font.timesBold();
+    _hasUnicodeFonts = false;
     try {
       baseFont = await PdfGoogleFonts.interRegular();
       boldFont = await PdfGoogleFonts.interBold();
@@ -49,8 +66,10 @@ class ResumePdfGenerator {
       italicFont = await PdfGoogleFonts.interItalic();
       serifFont = await PdfGoogleFonts.merriweatherRegular();
       serifBold = await PdfGoogleFonts.merriweatherBold();
+      _hasUnicodeFonts = baseFont is pw.TtfFont && serifFont is pw.TtfFont;
     } catch (_) {
       // Fallback safely to built-in vector PDF fonts if offline.
+      _hasUnicodeFonts = false;
     }
 
     final isClassic = resume.selectedTemplate == 'classic';
@@ -303,7 +322,7 @@ class ResumePdfGenerator {
             pw.Padding(
               padding: const pw.EdgeInsets.only(top: 6),
               child: pw.Text(
-                s.contacts.join('   •   '),
+                s.contacts.map(_safe).join('   $_dot   '),
                 style: const pw.TextStyle(fontSize: 8.5, color: PdfColors.grey600),
               ),
             ),
@@ -449,7 +468,7 @@ class ResumePdfGenerator {
                     pw.Padding(
                       padding: const pw.EdgeInsets.only(top: 8),
                       child: pw.Text(
-                        s.contacts.join('  •  '),
+                        s.contacts.map(_safe).join('  $_dot  '),
                         style: const pw.TextStyle(
                           fontSize: 8.2,
                           color: PdfColors.grey200,
@@ -522,7 +541,7 @@ class ResumePdfGenerator {
                                     ),
                                     pw.SizedBox(height: 2),
                                     pw.Text(
-                                      sg.items.join(' • '),
+                                      sg.items.map(_safe).join(' $_dot '),
                                       style: const pw.TextStyle(
                                         fontSize: 8,
                                         color: PdfColors.grey800,
@@ -756,7 +775,7 @@ class ResumePdfGenerator {
                     )
                   else
                     pw.Text(
-                      sg.items.join(' • '),
+                      sg.items.map(_safe).join(' $_dot '),
                       style: const pw.TextStyle(
                         fontSize: 7.8,
                         color: PdfColors.white,
@@ -785,7 +804,7 @@ class ResumePdfGenerator {
                     ),
                   ),
                   pw.Text(
-                    educationLine(e),
+                    _safe(educationLine(e)),
                     style: const pw.TextStyle(fontSize: 7.6, color: PdfColors.grey200),
                   ),
                   if (_dateRange(e.startDate, e.endDate, false).isNotEmpty)
@@ -807,7 +826,7 @@ class ResumePdfGenerator {
                 crossAxisAlignment: pw.CrossAxisAlignment.start,
                 children: [
                   pw.Text(
-                    c.name,
+                    _safe(c.name),
                     style: pw.TextStyle(
                       fontSize: 8,
                       fontWeight: pw.FontWeight.bold,
@@ -818,7 +837,8 @@ class ResumePdfGenerator {
                     pw.Text(
                       [c.issuer, c.date]
                           .where((x) => x.trim().isNotEmpty)
-                          .join(' • '),
+                          .map(_safe)
+                          .join(' $_dot '),
                       style: const pw.TextStyle(fontSize: 7.3, color: PdfColors.grey200),
                     ),
                 ],
@@ -982,7 +1002,7 @@ class ResumePdfGenerator {
                   ),
                 ),
                 pw.Text(
-                  educationLine(edu),
+                  _safe(educationLine(edu)),
                   style: const pw.TextStyle(fontSize: 8.4, color: PdfColors.grey700),
                 ),
               ],
@@ -1008,7 +1028,7 @@ class ResumePdfGenerator {
               text: pw.TextSpan(
                 children: [
                   pw.TextSpan(
-                    text: cert.name,
+                    text: _safe(cert.name),
                     style: pw.TextStyle(
                       fontSize: 8.8,
                       fontWeight: pw.FontWeight.bold,
@@ -1017,7 +1037,7 @@ class ResumePdfGenerator {
                   ),
                   if (cert.issuer.trim().isNotEmpty)
                     pw.TextSpan(
-                      text: ' — ${cert.issuer}',
+                      text: ' $_emDash ${_safe(cert.issuer)}',
                       style: const pw.TextStyle(fontSize: 8.5, color: PdfColors.grey700),
                     ),
                 ],
@@ -1074,7 +1094,7 @@ class ResumePdfGenerator {
           ),
           if (exp.company.trim().isNotEmpty || exp.location.trim().isNotEmpty)
             pw.Text(
-              [exp.company, exp.location].where((s) => s.trim().isNotEmpty).join('  •  '),
+              [exp.company, exp.location].where((s) => s.trim().isNotEmpty).map(_safe).join('  $_dot  '),
               style: pw.TextStyle(fontSize: 8.5, color: primary, font: semiBold),
             ),
           if (bullets.isNotEmpty) pw.SizedBox(height: 3),
@@ -1084,10 +1104,20 @@ class ResumePdfGenerator {
               child: pw.Row(
                 crossAxisAlignment: pw.CrossAxisAlignment.start,
                 children: [
-                  pw.Text('•  ', style: pw.TextStyle(fontSize: 8.8, color: primary)),
+                  pw.Padding(
+                    padding: const pw.EdgeInsets.only(top: 3.4, right: 6),
+                    child: pw.Container(
+                      width: 3.2,
+                      height: 3.2,
+                      decoration: pw.BoxDecoration(
+                        color: primary,
+                        shape: pw.BoxShape.circle,
+                      ),
+                    ),
+                  ),
                   pw.Expanded(
                     child: pw.Text(
-                      b,
+                      _safe(b),
                       style: const pw.TextStyle(
                         fontSize: 8.5,
                         color: PdfColors.grey800,
@@ -1139,7 +1169,7 @@ class ResumePdfGenerator {
             pw.Padding(
               padding: const pw.EdgeInsets.only(top: 1, bottom: 2),
               child: pw.Text(
-                p.technologies.join(' • '),
+                p.technologies.map(_safe).join(' $_dot '),
                 style: pw.TextStyle(fontSize: 7.8, color: primary),
               ),
             ),
