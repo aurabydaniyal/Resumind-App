@@ -15,9 +15,11 @@ class AuthProvider extends ChangeNotifier {
 
   UserModel? get user => _user;
   String? get token => _token;
-  bool get isAuthenticated => _user != null && _token != null && _token!.isNotEmpty;
+  bool get isAuthenticated =>
+      _user != null && _token != null && _token!.isNotEmpty;
   bool get isInitialized => _isInitialized;
   bool get isLoading => _isLoading;
+  bool get isAdmin => _user?.isAdmin == true;
   WeeklyQuota get weeklyQuota => _user?.weeklyQuota ?? const WeeklyQuota();
 
   Future<void> initialize() async {
@@ -90,6 +92,30 @@ class AuthProvider extends ChangeNotifier {
     } catch (_) {}
   }
 
+  Future<UserModel> updateProfile({
+    String? name,
+    UserProfile? profile,
+  }) async {
+    final updated = await apiService.updateProfile(name: name, profile: profile);
+    _user = updated.copyWith(weeklyQuota: _user?.weeklyQuota ?? updated.weeklyQuota);
+    notifyListeners();
+    return _user!;
+  }
+
+  Future<UserModel> updatePreferences(JobPreferences preferences) async {
+    final updated = await apiService.updatePreferences(preferences);
+    _user = updated.copyWith(weeklyQuota: _user?.weeklyQuota ?? updated.weeklyQuota);
+    notifyListeners();
+    return _user!;
+  }
+
+  Future<void> deleteAccount(String password) async {
+    await apiService.deleteAccount(password);
+    _user = null;
+    _token = null;
+    notifyListeners();
+  }
+
   void updateQuota(WeeklyQuota? quota) {
     if (quota == null || _user == null) return;
     _user = _user!.copyWith(weeklyQuota: quota);
@@ -99,7 +125,7 @@ class AuthProvider extends ChangeNotifier {
   Future<void> logout() async {
     _user = null;
     _token = null;
-    await apiService.setToken(null);
+    await apiService.logout();
     notifyListeners();
   }
 }

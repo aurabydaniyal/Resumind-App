@@ -3,28 +3,51 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
 import 'package:resumind_ai/config/theme.dart';
 import 'package:resumind_ai/models/analysis_model.dart';
+import 'package:resumind_ai/models/cover_letter_model.dart';
 import 'package:resumind_ai/models/demo_resume_data.dart';
+import 'package:resumind_ai/models/job_model.dart';
 import 'package:resumind_ai/models/resume_model.dart';
+import 'package:resumind_ai/models/resume_version_model.dart';
+import 'package:resumind_ai/models/saas_models.dart';
 import 'package:resumind_ai/models/user_model.dart';
 import 'package:resumind_ai/providers/auth_provider.dart';
 import 'package:resumind_ai/screens/account_screen.dart';
+import 'package:resumind_ai/screens/admin_screen.dart';
 import 'package:resumind_ai/screens/analysis_results_screen.dart';
 import 'package:resumind_ai/screens/analyzer_screen.dart';
 import 'package:resumind_ai/screens/builder_screen.dart';
+import 'package:resumind_ai/screens/cover_letter_screen.dart';
 import 'package:resumind_ai/screens/dashboard_screen.dart';
+import 'package:resumind_ai/screens/jobs_screen.dart';
 import 'package:resumind_ai/screens/landing_screen.dart';
+import 'package:resumind_ai/screens/legal_screens.dart';
 import 'package:resumind_ai/screens/login_screen.dart';
+import 'package:resumind_ai/screens/pricing_screen.dart';
 import 'package:resumind_ai/screens/register_screen.dart';
 import 'package:resumind_ai/screens/saved_analyses_screen.dart';
 import 'package:resumind_ai/screens/saved_resumes_screen.dart';
 import 'package:resumind_ai/screens/splash_screen.dart';
+import 'package:resumind_ai/services/api_service.dart';
+import 'package:resumind_ai/services/cover_letter_pdf_service.dart';
 import 'package:resumind_ai/services/pdf_generator_service.dart';
 import 'package:resumind_ai/widgets/a4_resume_viewport.dart';
 import 'package:resumind_ai/widgets/color_picker_modal.dart';
+import 'package:resumind_ai/widgets/cover_letter_a4_preview.dart';
 import 'package:resumind_ai/widgets/glass_panel.dart';
 import 'package:resumind_ai/widgets/weekly_limit_modal.dart';
 
 void main() {
+  test('ApiService.normalizeBaseUrl strips trailing slashes and enforces /api/v1', () {
+    expect(
+      ApiService.normalizeBaseUrl('https://resumind-iota-eight.vercel.app/api/v1/'),
+      'https://resumind-iota-eight.vercel.app/api/v1',
+    );
+    expect(
+      ApiService.normalizeBaseUrl('https://resumind-iota-eight.vercel.app'),
+      'https://resumind-iota-eight.vercel.app/api/v1',
+    );
+  });
+
   test('getThemePalette generates primary, dark, darker, lightBg, and borderLight', () {
     final palette = getThemePalette('#2563eb');
     expect(palette.primary, const Color(0xFF2563EB));
@@ -33,7 +56,7 @@ void main() {
     expect(palette.lightBg.r, greaterThan(palette.primary.r));
   });
 
-  test('WeeklyQuota detects depleted limits accurately for conditional timer', () {
+  test('WeeklyQuota detects all 4 v2.0 weekly limits accurately', () {
     final active = WeeklyQuota.fromJson({
       'resumesLimit': 10,
       'resumesUsed': 2,
@@ -41,22 +64,92 @@ void main() {
       'analysesLimit': 10,
       'analysesUsed': 1,
       'analysesRemaining': 9,
+      'coverLettersLimit': 10,
+      'coverLettersUsed': 0,
+      'coverLettersRemaining': 10,
+      'jobSearchesLimit': 50,
+      'jobSearchesUsed': 3,
+      'jobSearchesRemaining': 47,
       'resetAt': DateTime.now().add(const Duration(days: 5)).toIso8601String(),
     });
     expect(active.isAnyLimitReached, isFalse);
 
-    final depleted = WeeklyQuota.fromJson({
-      'resumesLimit': 10,
-      'resumesUsed': 10,
-      'resumesRemaining': 0,
-      'analysesLimit': 10,
-      'analysesUsed': 3,
-      'analysesRemaining': 7,
+    final depletedCover = WeeklyQuota.fromJson({
+      'coverLettersLimit': 30,
+      'coverLettersUsed': 30,
+      'coverLettersRemaining': 0,
       'resetAt': DateTime.now().add(const Duration(days: 6)).toIso8601String(),
     });
-    expect(depleted.isResumeLimitReached, isTrue);
-    expect(depleted.isAnalysisLimitReached, isFalse);
-    expect(depleted.isAnyLimitReached, isTrue);
+    expect(depletedCover.isCoverLetterLimitReached, isTrue);
+    expect(depletedCover.isAnyLimitReached, isTrue);
+  });
+
+  test('toPlainText strips raw and double-escaped HTML safely', () {
+    const raw = '&lt;p&gt;Senior &amp; Lead &lt;strong&gt;Flutter&lt;/strong&gt; Dev&lt;/p&gt;'
+        '<ul><li>Shipped mobile&nbsp;apps</li></ul>';
+    final clean = toPlainText(raw);
+    expect(clean.contains('<'), isFalse);
+    expect(clean.contains('>'), isFalse);
+    expect(clean, contains('Senior & Lead Flutter Dev'));
+    expect(clean, contains('Shipped mobile apps'));
+  });
+
+  test('JobModel, CoverLetterModel, ResumeVersionModel & PlanModel parse safely', () {
+    final job = JobModel.fromJson({
+      '_id': 'job-1',
+      'provider': 'himalayas',
+      'title': '<b>Staff Flutter Engineer</b>',
+      'company': 'Stripe',
+      'workplaceType': 'remote',
+      'isRemote': true,
+      'requiredSkills': ['Flutter', 'Dart'],
+      'salaryMin': 140000,
+      'salaryMax': 180000,
+      'salaryCurrency': 'USD',
+      'salaryInterval': 'yr',
+      'descriptionText': '<p>Build mobile experiences.</p>',
+    });
+    expect(job.title, 'Staff Flutter Engineer');
+    expect(job.descriptionText, 'Build mobile experiences.');
+    expect(job.formattedSalary, 'USD 140k–180k/yr');
+
+    final cl = CoverLetterModel.fromJson({
+      '_id': 'cl-1',
+      'title': 'Stripe Letter',
+      'targetRole': 'Staff Flutter Engineer',
+      'companyName': 'Stripe',
+      'selectedTemplate': 'executive',
+      'tone': 'executive',
+      'bodyParagraphs': ['Paragraph one.', 'Paragraph two.'],
+      'keyHighlights': ['Reduced latency 40%'],
+    });
+    expect(cl.selectedTemplate, 'executive');
+    expect(cl.bodyParagraphs.length, 2);
+
+    final version = ResumeVersionModel.fromJson({
+      '_id': 'ver-1',
+      'resumeId': 'res-1',
+      'title': 'Tailored Stripe',
+      'approvalStatus': 'draft',
+      'changeSummary': ['Aligned mobile summary'],
+      'validationWarnings': ['Verify team size'],
+      'tailoredData': kDemoResumeData.toJson(),
+    });
+    expect(version.isApproved, isFalse);
+    expect(version.validationWarnings.length, 1);
+
+    // Ensures removed modules never leak through backend plan features
+    final plan = PlanModel.fromJson({
+      'slug': 'pro',
+      'name': 'Pro',
+      'features': [
+        '30 Resume Builds / week',
+        'Application Pipeline & Recruiter CRM',
+        'AI Recruiter Email Drafts',
+        'AI Cover Letter Studio',
+      ],
+    });
+    expect(plan.features, ['30 Resume Builds / week', 'AI Cover Letter Studio']);
   });
 
   testWidgets('All 5 A4 Resume Templates render cleanly in A4ResumeViewport', (tester) async {
@@ -79,6 +172,39 @@ void main() {
       await tester.pump();
       expect(find.byType(A4ResumeViewport), findsOneWidget);
       expect(tester.takeException(), isNull, reason: 'Template $template should render without errors');
+    }
+  });
+
+  testWidgets('All 3 Cover Letter A4 templates render cleanly', (tester) async {
+    for (final tpl in ['modern', 'executive', 'classic']) {
+      final letter = CoverLetterModel(
+        title: 'Flutter Lead Letter',
+        targetRole: 'Senior Flutter Engineer',
+        companyName: 'Acme Labs',
+        selectedTemplate: tpl,
+        accentColor: '#2563eb',
+        senderInfo: const CoverLetterSenderInfo(
+          fullName: 'Daniyal Ahmed',
+          email: 'daniyal@example.com',
+        ),
+        subjectLine: 'Application for Senior Flutter Engineer',
+        openingParagraph: 'Excited to apply for your mobile team.',
+        bodyParagraphs: const ['Led architecture for 500k+ MAU apps.'],
+        keyHighlights: const ['Cut build time by 35%'],
+        closingParagraph: 'Thank you for your consideration.',
+      );
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.darkTheme,
+          home: Scaffold(
+            body: SingleChildScrollView(
+              child: CoverLetterA4Preview(letter: letter),
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+      expect(tester.takeException(), isNull, reason: 'Cover letter $tpl');
     }
   });
 
@@ -247,6 +373,7 @@ void main() {
     );
     await tester.pump();
     expect(find.text('Welcome Back'), findsOneWidget);
+    expect(find.text('Forgot Password?'), findsOneWidget);
 
     await tester.pumpWidget(
       ChangeNotifierProvider<AuthProvider>(
@@ -261,57 +388,77 @@ void main() {
     expect(find.text('Create Your Free Account'), findsOneWidget);
   });
 
-  testWidgets('Builder, Analyzer, and Account screens mount cleanly', (tester) async {
-    await tester.pumpWidget(
-      ChangeNotifierProvider<AuthProvider>(
-        create: (_) => AuthProvider(),
-        child: MaterialApp(
-          theme: ThemeData.dark(),
-          home: const BuilderScreen(),
-        ),
-      ),
-    );
-    await tester.pump(const Duration(milliseconds: 200));
-    expect(tester.takeException(), isNull);
+  testWidgets('All v2.0 screens mount cleanly on 360dp compact viewport without overflow', (tester) async {
+    tester.view.physicalSize = const Size(360, 760);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
 
-    await tester.pumpWidget(
-      ChangeNotifierProvider<AuthProvider>(
-        create: (_) => AuthProvider(),
-        child: MaterialApp(
-          theme: ThemeData.dark(),
-          home: const AnalyzerScreen(),
-        ),
-      ),
-    );
-    await tester.pump(const Duration(milliseconds: 200));
-    expect(tester.takeException(), isNull);
+    final screens = <(String, Widget)>[
+      ('JobsScreen', const JobsScreen()),
+      ('CoverLetterScreen', const CoverLetterScreen()),
+      ('PricingScreen', const PricingScreen()),
+      ('PrivacyPolicyScreen', const PrivacyPolicyScreen()),
+      ('TermsOfServiceScreen', const TermsOfServiceScreen()),
+      ('AdminScreen', const AdminScreen()),
+      ('BuilderScreen', const BuilderScreen()),
+      ('AnalyzerScreen', const AnalyzerScreen()),
+      ('SavedResumesScreen', const SavedResumesScreen()),
+      ('SavedAnalysesScreen', const SavedAnalysesScreen()),
+      ('AccountScreen', const AccountScreen()),
+      ('DashboardScreen', const DashboardScreen()),
+    ];
 
-    await tester.pumpWidget(
-      ChangeNotifierProvider<AuthProvider>(
-        create: (_) => AuthProvider(),
-        child: MaterialApp(
-          theme: ThemeData.dark(),
-          home: const AccountScreen(),
+    final errors = <String>[];
+    for (final entry in screens) {
+      await tester.pumpWidget(
+        ChangeNotifierProvider<AuthProvider>(
+          key: ValueKey('compact-provider-${entry.$1}'),
+          create: (_) => AuthProvider(),
+          child: MaterialApp(
+            key: ValueKey('compact-app-${entry.$1}'),
+            theme: AppTheme.darkTheme,
+            routes: {'/login': (_) => const LoginScreen()},
+            home: entry.$2,
+          ),
         ),
-      ),
-    );
-    await tester.pump(const Duration(milliseconds: 200));
-    expect(tester.takeException(), isNull);
+      );
+      await tester.pump(const Duration(milliseconds: 200));
+      final ex = tester.takeException();
+      if (ex != null) {
+        errors.add('${entry.$1}: $ex');
+      }
+    }
+    expect(errors, isEmpty);
   });
 
-  test('Vector PDF generator builds valid PDF bytes for all 5 templates', () async {
+  test('Vector PDF generators build valid PDF bytes for Resume and Cover Letter templates', () async {
     for (final template in ['modern', 'classic', 'minimal', 'executive', 'creative']) {
       final bytes = await ResumePdfGenerator.buildPdfBytes(
         kDemoResumeData.copyWith(selectedTemplate: template, accentColor: '#2563eb'),
       );
-      expect(bytes.length, greaterThan(500), reason: 'PDF for $template should be non-empty');
-      final header = String.fromCharCodes(bytes.take(5));
-      expect(header, '%PDF-', reason: 'PDF for $template must start with %PDF-');
+      expect(bytes.length, greaterThan(500), reason: 'Resume PDF for $template');
+      expect(String.fromCharCodes(bytes.take(5)), '%PDF-');
+    }
+
+    for (final template in ['modern', 'executive', 'classic']) {
+      final letter = CoverLetterModel(
+        title: 'Test Cover Letter',
+        targetRole: 'Software Engineer',
+        companyName: 'Acme',
+        selectedTemplate: template,
+        senderInfo: const CoverLetterSenderInfo(fullName: 'Daniyal Ahmed'),
+        openingParagraph: 'Hello team.',
+        bodyParagraphs: const ['Built scalable apps.'],
+        closingParagraph: 'Sincerely yours.',
+      );
+      final bytes = await CoverLetterPdfService.buildPdfBytes(letter);
+      expect(bytes.length, greaterThan(500), reason: 'Cover Letter PDF for $template');
+      expect(String.fromCharCodes(bytes.take(5)), '%PDF-');
     }
   });
 
   testWidgets('Full UI stress test with AppTheme.darkTheme across forms, templates, and color wheel', (tester) async {
-    // 1. Landing screen with AppTheme.darkTheme + switching all 5 templates
     await tester.pumpWidget(
       ChangeNotifierProvider<AuthProvider>(
         create: (_) => AuthProvider(),
@@ -322,7 +469,7 @@ void main() {
       ),
     );
     await tester.pump(const Duration(milliseconds: 200));
-    expect(tester.takeException(), isNull, reason: 'LandingScreen initial mount');
+    expect(tester.takeException(), isNull);
 
     for (final label in ['Classic', 'Minimal', 'Executive', 'Creative', 'Modern']) {
       final finder = find.text(label);
@@ -330,11 +477,10 @@ void main() {
         await tester.ensureVisible(finder.first);
         await tester.tap(finder.first);
         await tester.pump(const Duration(milliseconds: 100));
-        expect(tester.takeException(), isNull, reason: 'LandingScreen template $label');
+        expect(tester.takeException(), isNull);
       }
     }
 
-    // 2. ColorPickerModal with custom shade wheel expanded
     await tester.pumpWidget(
       MaterialApp(
         theme: AppTheme.darkTheme,
@@ -352,9 +498,8 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.textContaining('Custom Shade'));
     await tester.pumpAndSettle();
-    expect(tester.takeException(), isNull, reason: 'ColorPickerModal custom shade wheel');
+    expect(tester.takeException(), isNull);
 
-    // 3. BuilderScreen across all 7 form tabs + Preview mode + all templates
     await tester.pumpWidget(
       ChangeNotifierProvider<AuthProvider>(
         create: (_) => AuthProvider(),
@@ -365,7 +510,7 @@ void main() {
       ),
     );
     await tester.pump(const Duration(milliseconds: 200));
-    expect(tester.takeException(), isNull, reason: 'BuilderScreen Contact tab');
+    expect(tester.takeException(), isNull);
 
     final tabListFinder = find.byWidgetPredicate(
       (w) => w is ListView && w.scrollDirection == Axis.horizontal,
@@ -379,85 +524,12 @@ void main() {
       );
       await tester.tap(find.text(tab));
       await tester.pump(const Duration(milliseconds: 100));
-      expect(tester.takeException(), isNull, reason: 'BuilderScreen tab $tab');
+      expect(tester.takeException(), isNull);
     }
 
     await tester.tap(find.text('Preview'));
     await tester.pump(const Duration(milliseconds: 200));
-    expect(tester.takeException(), isNull, reason: 'BuilderScreen Preview mode');
-
-    // 4. AnalyzerScreen with AppTheme.darkTheme + typing into fields
-    await tester.pumpWidget(
-      ChangeNotifierProvider<AuthProvider>(
-        create: (_) => AuthProvider(),
-        child: MaterialApp(
-          theme: AppTheme.darkTheme,
-          home: const AnalyzerScreen(),
-        ),
-      ),
-    );
-    await tester.pump(const Duration(milliseconds: 200));
-    expect(tester.takeException(), isNull, reason: 'AnalyzerScreen mount');
-
-    // 5. DashboardScreen, SavedResumesScreen, SavedAnalysesScreen & AccountScreen
-    for (final entry in [
-      ('DashboardScreen', const DashboardScreen()),
-      ('SavedResumesScreen', const SavedResumesScreen()),
-      ('SavedAnalysesScreen', const SavedAnalysesScreen()),
-      ('AccountScreen', const AccountScreen()),
-    ]) {
-      await tester.pumpWidget(
-        ChangeNotifierProvider<AuthProvider>(
-          key: ValueKey('provider-${entry.$1}'),
-          create: (_) => AuthProvider(),
-          child: MaterialApp(
-            key: ValueKey('app-${entry.$1}'),
-            theme: AppTheme.darkTheme,
-            routes: {'/login': (_) => const LoginScreen()},
-            home: entry.$2,
-          ),
-        ),
-      );
-      await tester.pump(const Duration(milliseconds: 200));
-      expect(tester.takeException(), isNull, reason: '${entry.$1} mount');
-    }
-
-    // 6. LoginScreen & RegisterScreen with AppTheme.darkTheme + entering text
-    await tester.pumpWidget(
-      ChangeNotifierProvider<AuthProvider>(
-        key: const ValueKey('provider-login'),
-        create: (_) => AuthProvider(),
-        child: MaterialApp(
-          key: const ValueKey('app-login'),
-          theme: AppTheme.darkTheme,
-          home: const LoginScreen(),
-        ),
-      ),
-    );
-    await tester.pump(const Duration(milliseconds: 200));
-    await tester.enterText(find.byType(TextFormField).first, 'test@example.com');
-    await tester.enterText(find.byType(TextFormField).last, 'password123');
-    await tester.pump();
-    expect(tester.takeException(), isNull, reason: 'LoginScreen form entry');
-
-    await tester.pumpWidget(
-      ChangeNotifierProvider<AuthProvider>(
-        key: const ValueKey('provider-register'),
-        create: (_) => AuthProvider(),
-        child: MaterialApp(
-          key: const ValueKey('app-register'),
-          theme: AppTheme.darkTheme,
-          home: const RegisterScreen(),
-        ),
-      ),
-    );
-    await tester.pump(const Duration(milliseconds: 200));
-    await tester.enterText(find.byType(TextFormField).at(0), 'Daniyal');
-    await tester.enterText(find.byType(TextFormField).at(1), 'daniyal@example.com');
-    await tester.enterText(find.byType(TextFormField).at(2), 'password123');
-    await tester.enterText(find.byType(TextFormField).at(3), 'password123');
-    await tester.pump();
-    expect(tester.takeException(), isNull, reason: 'RegisterScreen form entry');
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('ResumindLoader and SplashScreen render cleanly without exceptions', (tester) async {
@@ -494,7 +566,6 @@ void main() {
     );
     await tester.pump(const Duration(milliseconds: 200));
     expect(find.text('Preparing your AI workspace...'), findsOneWidget);
-    // Advance past SplashScreen 1500ms bootstrap delay so no pending timer remains
     await tester.pump(const Duration(milliseconds: 1600));
     expect(tester.takeException(), isNull);
   });

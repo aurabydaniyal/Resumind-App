@@ -13,7 +13,9 @@
                 android:endColor="#00000000" />
         </shape>
     </item>
-    <item
-        android:gravity="center"
-        android:drawable="@drawable/ic_splash_emblem" />
+    <item>
+        <bitmap
+            android:gravity="center"
+            android:src="@drawable/ic_splash_icon" />
+    </item>
 </layer-list>

@@ -8,6 +8,7 @@ import '../services/api_service.dart';
 import '../services/document_parser_service.dart';
 import '../widgets/glass_panel.dart';
 import '../widgets/navbar_drawer.dart';
+import '../widgets/resumind_bottom_nav.dart';
 import '../widgets/weekly_limit_modal.dart';
 import 'analysis_results_screen.dart';
 
@@ -139,6 +140,7 @@ class _AnalyzerScreenState extends State<AnalyzerScreen> {
       backgroundColor: AppColors.space950,
       appBar: const ResumindAppBar(currentRoute: '/analyzer', showBackButton: true),
       endDrawer: const ResumindDrawer(currentRoute: '/analyzer'),
+      bottomNavigationBar: const ResumindBottomNav(currentRoute: '/analyzer'),
       body: SingleChildScrollView(
         padding: const EdgeInsets.fromLTRB(16, 18, 16, 40),
         child: Center(

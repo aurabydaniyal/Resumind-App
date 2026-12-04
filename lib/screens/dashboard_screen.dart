@@ -5,7 +5,9 @@ import 'package:provider/provider.dart';
 
 import '../config/theme.dart';
 import '../models/analysis_model.dart';
+import '../models/cover_letter_model.dart';
 import '../models/demo_resume_data.dart';
+import '../models/job_model.dart';
 import '../models/resume_model.dart';
 import '../providers/auth_provider.dart';
 import '../services/api_service.dart';
@@ -14,6 +16,7 @@ import '../widgets/a4_resume_viewport.dart';
 import '../widgets/color_picker_modal.dart';
 import '../widgets/glass_panel.dart';
 import '../widgets/navbar_drawer.dart';
+import '../widgets/resumind_bottom_nav.dart';
 import '../widgets/weekly_limit_modal.dart';
 import 'analysis_results_screen.dart';
 import 'builder_screen.dart';
@@ -28,6 +31,8 @@ class DashboardScreen extends StatefulWidget {
 class _DashboardScreenState extends State<DashboardScreen> {
   List<ResumeModel> _resumes = [];
   List<AnalysisResult> _analyses = [];
+  List<CoverLetterModel> _coverLetters = [];
+  List<JobModel> _savedJobs = [];
   bool _loading = true;
   String? _error;
   String? _exportingId;
@@ -60,11 +65,15 @@ class _DashboardScreenState extends State<DashboardScreen> {
       final results = await Future.wait([
         auth.apiService.getResumes(),
         auth.apiService.getAnalyses(),
+        auth.apiService.getCoverLetters().catchError((_) => <CoverLetterModel>[]),
+        auth.apiService.getSavedJobs().catchError((_) => <JobModel>[]),
       ]);
       if (!mounted) return;
       setState(() {
         _resumes = results[0] as List<ResumeModel>;
         _analyses = results[1] as List<AnalysisResult>;
+        _coverLetters = results[2] as List<CoverLetterModel>;
+        _savedJobs = results[3] as List<JobModel>;
       });
     } on ApiException catch (e) {
       if (!mounted) return;
@@ -72,7 +81,8 @@ class _DashboardScreenState extends State<DashboardScreen> {
     } catch (_) {
       if (!mounted) return;
       setState(
-        () => _error = 'Failed to sync your workspace data. Pull down to retry.',
+        () => _error =
+            'Failed to sync your workspace data. Pull down to retry.',
       );
     } finally {
       if (mounted) setState(() => _loading = false);
@@ -134,7 +144,8 @@ class _DashboardScreenState extends State<DashboardScreen> {
           borderRadius: BorderRadius.circular(18),
           side: BorderSide(color: AppColors.rose500.withValues(alpha: 0.4)),
         ),
-        title: const Text('Delete Resume?', style: TextStyle(color: Colors.white)),
+        title:
+            const Text('Delete Resume?', style: TextStyle(color: Colors.white)),
         content: Text(
           'Permanently delete "${resume.title}"? This action cannot be undone.',
           style: const TextStyle(color: AppColors.slate300),
@@ -142,7 +153,10 @@ class _DashboardScreenState extends State<DashboardScreen> {
         actions: [
           TextButton(
             onPressed: () => Navigator.of(ctx).pop(false),
-            child: const Text('Cancel', style: TextStyle(color: AppColors.slate400)),
+            child: const Text(
+              'Cancel',
+              style: TextStyle(color: AppColors.slate400),
+            ),
           ),
           ElevatedButton(
             onPressed: () => Navigator.of(ctx).pop(true),
@@ -204,21 +218,32 @@ class _DashboardScreenState extends State<DashboardScreen> {
     final analysisLeftRatio = quota.analysesLimit > 0
         ? (quota.analysesRemaining / quota.analysesLimit).clamp(0.0, 1.0)
         : 0.0;
+    final coverLeftRatio = quota.coverLettersLimit > 0
+        ? (quota.coverLettersRemaining / quota.coverLettersLimit).clamp(0.0, 1.0)
+        : 0.0;
+    final jobSearchLeftRatio = quota.jobSearchesLimit > 0
+        ? (quota.jobSearchesRemaining / quota.jobSearchesLimit).clamp(0.0, 1.0)
+        : 0.0;
+
+    final resetDateLabel = quota.resetDateTime != null
+        ? 'Resets ${DateFormat('MMM d').format(quota.resetDateTime!.toLocal())}'
+        : '7-day rolling window';
 
     return Scaffold(
       backgroundColor: AppColors.space950,
       appBar: const ResumindAppBar(currentRoute: '/dashboard'),
       endDrawer: const ResumindDrawer(currentRoute: '/dashboard'),
+      bottomNavigationBar: const ResumindBottomNav(currentRoute: '/dashboard'),
       body: RefreshIndicator(
         color: AppColors.electric400,
         backgroundColor: AppColors.space900,
         onRefresh: _loadAll,
         child: SingleChildScrollView(
           physics: const AlwaysScrollableScrollPhysics(),
-          padding: const EdgeInsets.fromLTRB(16, 18, 16, 40),
+          padding: const EdgeInsets.fromLTRB(16, 18, 16, 32),
           child: Center(
             child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 780),
+              constraints: const BoxConstraints(maxWidth: 820),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -269,14 +294,50 @@ class _DashboardScreenState extends State<DashboardScreen> {
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
-                                  const Text(
-                                    'CANDIDATE HUB',
-                                    style: TextStyle(
-                                      color: AppColors.electric400,
-                                      fontSize: 10,
-                                      fontWeight: FontWeight.w800,
-                                      letterSpacing: 1.2,
-                                    ),
+                                  Wrap(
+                                    spacing: 8,
+                                    runSpacing: 4,
+                                    crossAxisAlignment:
+                                        WrapCrossAlignment.center,
+                                    children: [
+                                      const Text(
+                                        'CANDIDATE HUB',
+                                        style: TextStyle(
+                                          color: AppColors.electric400,
+                                          fontSize: 10,
+                                          fontWeight: FontWeight.w800,
+                                          letterSpacing: 1.2,
+                                        ),
+                                      ),
+                                      GestureDetector(
+                                        onTap: () => Navigator.of(context)
+                                            .pushNamed('/pricing'),
+                                        child: Container(
+                                          padding: const EdgeInsets.symmetric(
+                                            horizontal: 7,
+                                            vertical: 2,
+                                          ),
+                                          decoration: BoxDecoration(
+                                            color: AppColors.electric600
+                                                .withValues(alpha: 0.18),
+                                            borderRadius:
+                                                BorderRadius.circular(999),
+                                            border: Border.all(
+                                              color: AppColors.electric400
+                                                  .withValues(alpha: 0.4),
+                                            ),
+                                          ),
+                                          child: Text(
+                                            '${(user?.planLabel ?? 'Free').toUpperCase()} PLAN',
+                                            style: const TextStyle(
+                                              color: AppColors.electric400,
+                                              fontSize: 9,
+                                              fontWeight: FontWeight.w800,
+                                            ),
+                                          ),
+                                        ),
+                                      ),
+                                    ],
                                   ),
                                   const SizedBox(height: 2),
                                   Text(
@@ -297,7 +358,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                         ),
                         const SizedBox(height: 10),
                         const Text(
-                          'Manage your saved A4 resumes, track ATS scores, and launch AI tools.',
+                          'Build ATS resumes, craft tailored cover letters, match live jobs, and track your career momentum.',
                           style: TextStyle(
                             color: AppColors.slate300,
                             fontSize: 13,
@@ -305,8 +366,6 @@ class _DashboardScreenState extends State<DashboardScreen> {
                           ),
                         ),
                         const SizedBox(height: 16),
-
-                        // Action Buttons Row (Exact Uniform 48px Height)
                         Row(
                           children: [
                             Expanded(
@@ -323,7 +382,8 @@ class _DashboardScreenState extends State<DashboardScreen> {
                               child: Btn3D(
                                 height: 48,
                                 fullWidth: true,
-                                padding: const EdgeInsets.symmetric(horizontal: 12),
+                                padding:
+                                    const EdgeInsets.symmetric(horizontal: 12),
                                 onPressed: _handleNewResume,
                                 child: const Row(
                                   mainAxisSize: MainAxisSize.min,
@@ -350,10 +410,76 @@ class _DashboardScreenState extends State<DashboardScreen> {
                   ),
                   const SizedBox(height: 14),
 
-                  // Weekly Limit Left Status Bar
+                  // TOP 4 KPI CARDS (2x2 on mobile, 4-col on tablet)
+                  LayoutBuilder(
+                    builder: (context, constraints) {
+                      final isWide = constraints.maxWidth >= 600;
+                      final kpis = [
+                        _MetricCard(
+                          icon: LucideIcons.files,
+                          label: 'Active Resumes',
+                          value: '${_resumes.length}',
+                          accent: AppColors.electric400,
+                        ),
+                        _MetricCard(
+                          icon: LucideIcons.feather,
+                          label: 'Cover Letters',
+                          value: '${_coverLetters.length}',
+                          accent: AppColors.electric400,
+                        ),
+                        _MetricCard(
+                          icon: LucideIcons.bookmarkCheck,
+                          label: 'Saved Live Jobs',
+                          value: '${_savedJobs.length}',
+                          accent: AppColors.electric400,
+                        ),
+                        _MetricCard(
+                          icon: LucideIcons.gauge,
+                          label: 'Avg ATS Score',
+                          value: _analyses.isEmpty ? '—' : '$_averageScore/100',
+                          accent: _analyses.isEmpty
+                              ? AppColors.slate400
+                              : _scoreColor(_averageScore),
+                        ),
+                      ];
+
+                      if (isWide) {
+                        return Row(
+                          children: [
+                            for (int i = 0; i < kpis.length; i++) ...[
+                              if (i > 0) const SizedBox(width: 10),
+                              Expanded(child: kpis[i]),
+                            ],
+                          ],
+                        );
+                      }
+                      return Column(
+                        children: [
+                          Row(
+                            children: [
+                              Expanded(child: kpis[0]),
+                              const SizedBox(width: 10),
+                              Expanded(child: kpis[1]),
+                            ],
+                          ),
+                          const SizedBox(height: 10),
+                          Row(
+                            children: [
+                              Expanded(child: kpis[2]),
+                              const SizedBox(width: 10),
+                              Expanded(child: kpis[3]),
+                            ],
+                          ),
+                        ],
+                      );
+                    },
+                  ),
+                  const SizedBox(height: 14),
+
+                  // WEEKLY QUOTA SUMMARY CARD (4 QUOTAS)
                   GlassPanel(
                     fillColor: AppColors.space850,
-                    padding: const EdgeInsets.all(15),
+                    padding: const EdgeInsets.all(16),
                     borderRadius: 18,
                     borderColor: quota.isAnyLimitReached
                         ? AppColors.amber500.withValues(alpha: 0.45)
@@ -361,6 +487,29 @@ class _DashboardScreenState extends State<DashboardScreen> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
+                        Row(
+                          children: [
+                            const Expanded(
+                              child: Text(
+                                'Weekly Quota Summary',
+                                style: TextStyle(
+                                  color: Colors.white,
+                                  fontSize: 14.5,
+                                  fontWeight: FontWeight.w800,
+                                ),
+                              ),
+                            ),
+                            Text(
+                              resetDateLabel,
+                              style: const TextStyle(
+                                color: AppColors.slate400,
+                                fontSize: 11.5,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 12),
                         Row(
                           children: [
                             Expanded(
@@ -377,7 +526,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                             Expanded(
                               child: _QuotaBarItem(
                                 icon: LucideIcons.fileSearch,
-                                title: 'AI Analyses',
+                                title: 'ATS Analyses',
                                 remainingLabel:
                                     '${quota.analysesRemaining} / ${quota.analysesLimit} left',
                                 ratio: analysisLeftRatio,
@@ -386,7 +535,32 @@ class _DashboardScreenState extends State<DashboardScreen> {
                             ),
                           ],
                         ),
-                        // Conditional Live Countdown ONLY when a limit is depleted (0 / 10)
+                        const SizedBox(height: 12),
+                        Row(
+                          children: [
+                            Expanded(
+                              child: _QuotaBarItem(
+                                icon: LucideIcons.feather,
+                                title: 'Cover Letters',
+                                remainingLabel:
+                                    '${quota.coverLettersRemaining} / ${quota.coverLettersLimit} left',
+                                ratio: coverLeftRatio,
+                                depleted: quota.isCoverLetterLimitReached,
+                              ),
+                            ),
+                            const SizedBox(width: 14),
+                            Expanded(
+                              child: _QuotaBarItem(
+                                icon: LucideIcons.search,
+                                title: 'Job Searches',
+                                remainingLabel:
+                                    '${quota.jobSearchesRemaining} / ${quota.jobSearchesLimit} left',
+                                ratio: jobSearchLeftRatio,
+                                depleted: quota.isJobSearchLimitReached,
+                              ),
+                            ),
+                          ],
+                        ),
                         if (quota.isAnyLimitReached) ...[
                           const SizedBox(height: 12),
                           LiveCountdownPill(
@@ -398,7 +572,95 @@ class _DashboardScreenState extends State<DashboardScreen> {
                       ],
                     ),
                   ),
-                  const SizedBox(height: 14),
+                  const SizedBox(height: 18),
+
+                  // 4 CORE PLATFORM MODULE CARDS
+                  const Text(
+                    'AI Career Suite',
+                    style: TextStyle(
+                      color: Colors.white,
+                      fontSize: 17.5,
+                      fontWeight: FontWeight.w800,
+                      letterSpacing: -0.3,
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  LayoutBuilder(
+                    builder: (context, constraints) {
+                      final twoCols = constraints.maxWidth >= 480;
+                      final cards = [
+                        _CoreModuleCard(
+                          icon: LucideIcons.fileSearch,
+                          title: 'AI Resume Analyzer',
+                          description:
+                              '100-point ATS scoring, keyword gaps, and rewrite upgrades.',
+                          ctaLabel: 'Open Analyzer',
+                          onTap: _handleAnalyzeResume,
+                        ),
+                        _CoreModuleCard(
+                          icon: LucideIcons.layoutTemplate,
+                          title: '5-Template Resume Builder',
+                          description:
+                              'Import PDF/DOCX via AI, customize shades, and export A4 PDF.',
+                          ctaLabel: 'Open Builder',
+                          onTap: _handleNewResume,
+                        ),
+                        _CoreModuleCard(
+                          icon: LucideIcons.feather,
+                          title: 'AI Cover Letter Studio',
+                          description:
+                              'Generate tailored letters across 3 A4 templates & 4 tones.',
+                          ctaLabel: 'Open Studio',
+                          onTap: () => Navigator.of(context)
+                              .pushNamed('/cover-letter')
+                              .then((_) => _loadAll()),
+                        ),
+                        _CoreModuleCard(
+                          icon: LucideIcons.briefcase,
+                          title: 'Live Job Discovery & Match',
+                          description:
+                              'Search live jobs, score 6 match criteria, and tailor resumes.',
+                          ctaLabel: 'Find Live Jobs',
+                          onTap: () => Navigator.of(context)
+                              .pushNamed('/jobs')
+                              .then((_) => _loadAll()),
+                        ),
+                      ];
+
+                      if (twoCols) {
+                        return Column(
+                          children: [
+                            Row(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Expanded(child: cards[0]),
+                                const SizedBox(width: 10),
+                                Expanded(child: cards[1]),
+                              ],
+                            ),
+                            const SizedBox(height: 10),
+                            Row(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Expanded(child: cards[2]),
+                                const SizedBox(width: 10),
+                                Expanded(child: cards[3]),
+                              ],
+                            ),
+                          ],
+                        );
+                      }
+                      return Column(
+                        children: [
+                          for (int i = 0; i < cards.length; i++) ...[
+                            if (i > 0) const SizedBox(height: 10),
+                            cards[i],
+                          ],
+                        ],
+                      );
+                    },
+                  ),
+                  const SizedBox(height: 16),
 
                   if (_error != null) ...[
                     Container(
@@ -433,41 +695,6 @@ class _DashboardScreenState extends State<DashboardScreen> {
                       ),
                     ),
                   ],
-
-                  // 3 Metric Cards
-                  Row(
-                    children: [
-                      Expanded(
-                        child: _MetricCard(
-                          icon: LucideIcons.files,
-                          label: 'Active Resumes',
-                          value: '${_resumes.length}',
-                          accent: AppColors.electric400,
-                        ),
-                      ),
-                      const SizedBox(width: 10),
-                      Expanded(
-                        child: _MetricCard(
-                          icon: LucideIcons.gauge,
-                          label: 'Avg ATS Score',
-                          value: _analyses.isEmpty ? '—' : '$_averageScore/100',
-                          accent: _analyses.isEmpty
-                              ? AppColors.slate400
-                              : _scoreColor(_averageScore),
-                        ),
-                      ),
-                      const SizedBox(width: 10),
-                      Expanded(
-                        child: _MetricCard(
-                          icon: LucideIcons.barChart3,
-                          label: 'Reports',
-                          value: '${_analyses.length}',
-                          accent: AppColors.electric400,
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 24),
 
                   // My Saved Resumes Section
                   _SectionBar(
@@ -591,7 +818,8 @@ class _DashboardScreenState extends State<DashboardScreen> {
                                                 icon: LucideIcons.download,
                                                 label: 'PDF',
                                                 isLoading: exporting,
-                                                onPressed: () => _exportResumePdf(r),
+                                                onPressed: () =>
+                                                    _exportResumePdf(r),
                                               ),
                                             ),
                                             const SizedBox(width: 8),
@@ -839,6 +1067,94 @@ class _DashboardScreenState extends State<DashboardScreen> {
               ),
             ),
           ),
+        ),
+      ),
+    );
+  }
+}
+
+class _CoreModuleCard extends StatelessWidget {
+  final IconData icon;
+  final String title;
+  final String description;
+  final String ctaLabel;
+  final VoidCallback onTap;
+
+  const _CoreModuleCard({
+    required this.icon,
+    required this.title,
+    required this.description,
+    required this.ctaLabel,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(18),
+      child: GlassPanel(
+        fillColor: AppColors.space850,
+        padding: const EdgeInsets.all(15),
+        borderRadius: 18,
+        borderColor: AppColors.electric500.withValues(alpha: 0.22),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Container(
+                  width: 36,
+                  height: 36,
+                  decoration: BoxDecoration(
+                    color: AppColors.electric600.withValues(alpha: 0.16),
+                    borderRadius: BorderRadius.circular(11),
+                    border: Border.all(
+                      color: AppColors.electric400.withValues(alpha: 0.35),
+                    ),
+                  ),
+                  child: Icon(icon, size: 18, color: AppColors.electric400),
+                ),
+                const Spacer(),
+                const Icon(
+                  LucideIcons.chevronRight,
+                  size: 16,
+                  color: AppColors.electric400,
+                ),
+              ],
+            ),
+            const SizedBox(height: 11),
+            Text(
+              title,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(
+                color: Colors.white,
+                fontSize: 14.5,
+                fontWeight: FontWeight.w800,
+              ),
+            ),
+            const SizedBox(height: 4),
+            Text(
+              description,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(
+                color: AppColors.slate400,
+                fontSize: 12,
+                height: 1.4,
+              ),
+            ),
+            const SizedBox(height: 10),
+            Text(
+              ctaLabel,
+              style: const TextStyle(
+                color: AppColors.electric400,
+                fontSize: 12,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+          ],
         ),
       ),
     );

@@ -65,7 +65,6 @@ class CountdownBreakdown {
 }
 
 /// Live 1-second ticking inline countdown pill.
-/// Only render this widget when resumesRemaining <= 0 || analysesRemaining <= 0.
 class LiveCountdownPill extends StatefulWidget {
   final String? resetAtIso;
   final String prefix;
@@ -105,7 +104,8 @@ class _LiveCountdownPillState extends State<LiveCountdownPill> {
   }
 
   void _initTarget() {
-    _target = widget.resetAtIso != null ? DateTime.tryParse(widget.resetAtIso!) : null;
+    _target =
+        widget.resetAtIso != null ? DateTime.tryParse(widget.resetAtIso!) : null;
     _remaining = CountdownBreakdown.fromTarget(_target);
   }
 
@@ -139,13 +139,16 @@ class _LiveCountdownPillState extends State<LiveCountdownPill> {
         children: [
           const Icon(LucideIcons.clock, size: 13, color: AppColors.amber400),
           const SizedBox(width: 6),
-          Text(
-            '${widget.prefix} ${_remaining.formattedInline}',
-            style: const TextStyle(
-              color: AppColors.amber400,
-              fontSize: 12,
-              fontWeight: FontWeight.w700,
-              fontFeatures: [FontFeature.tabularFigures()],
+          Flexible(
+            child: Text(
+              '${widget.prefix} ${_remaining.formattedInline}',
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(
+                color: AppColors.amber400,
+                fontSize: 12,
+                fontWeight: FontWeight.w700,
+                fontFeatures: [FontFeature.tabularFigures()],
+              ),
             ),
           ),
         ],
@@ -156,7 +159,7 @@ class _LiveCountdownPillState extends State<LiveCountdownPill> {
 
 Future<void> showWeeklyLimitModal({
   required BuildContext context,
-  required String limitType, // 'resume' or 'analysis'
+  required String limitType, // 'resume' | 'analysis' | 'coverLetter' | 'jobSearch'
   required WeeklyQuota quota,
   VoidCallback? onViewQuotaInfo,
 }) async {
@@ -218,16 +221,48 @@ class _WeeklyLimitDialogState extends State<_WeeklyLimitDialog> {
     super.dispose();
   }
 
+  ({String title, String message, int used, int limit}) _copyForType() {
+    final q = widget.quota;
+    switch (widget.limitType) {
+      case 'resume':
+        return (
+          title: 'Weekly Resume Creation Limit Reached',
+          message:
+              'You have used all ${q.resumesUsed} / ${q.resumesLimit} new resume builds for this week. You can still freely edit and export PDFs for any of your existing saved resumes, or return once your weekly quota resets.',
+          used: q.resumesUsed,
+          limit: q.resumesLimit,
+        );
+      case 'coverLetter':
+        return (
+          title: 'Weekly Cover Letter Limit Reached',
+          message:
+              'You have used all ${q.coverLettersUsed} / ${q.coverLettersLimit} AI cover letter generations for this week. You can continue editing and exporting your saved letters anytime until your weekly reset.',
+          used: q.coverLettersUsed,
+          limit: q.coverLettersLimit,
+        );
+      case 'jobSearch':
+        return (
+          title: 'Weekly Job Search Limit Reached',
+          message:
+              'You have used all ${q.jobSearchesUsed} / ${q.jobSearchesLimit} live job discovery searches for this week. Your saved jobs, match breakdowns, and tailoring tools remain fully available until your quota resets.',
+          used: q.jobSearchesUsed,
+          limit: q.jobSearchesLimit,
+        );
+      case 'analysis':
+      default:
+        return (
+          title: 'Weekly ATS Analysis Limit Reached',
+          message:
+              'You have used all ${q.analysesUsed} / ${q.analysesLimit} AI ATS resume analyses for this week. You can review all your saved intelligence reports anytime, and your analysis quota will automatically replenish when the timer finishes.',
+          used: q.analysesUsed,
+          limit: q.analysesLimit,
+        );
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
-    final isResume = widget.limitType == 'resume';
-    final title = isResume
-        ? 'Weekly Resume Creation Limit Reached'
-        : 'Weekly ATS Analysis Limit Reached';
-    final message = isResume
-        ? 'You have used all 10 / 10 new resume builds for this week. You can still freely edit and export PDFs for any of your existing saved resumes, or return once your weekly quota resets.'
-        : 'You have used all 10 / 10 AI ATS resume analyses for this week. You can review all your saved intelligence reports anytime, and your analysis quota will automatically replenish when the timer finishes.';
-
+    final copy = _copyForType();
     final resetLabel = _target != null
         ? 'Resets on ${DateFormat('EEE, MMM d, yyyy • hh:mm a').format(_target!.toLocal())}'
         : 'Automatically resets every 7 days';
@@ -245,7 +280,6 @@ class _WeeklyLimitDialogState extends State<_WeeklyLimitDialog> {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                // Amber Clock Badge
                 Container(
                   width: 58,
                   height: 58,
@@ -270,9 +304,9 @@ class _WeeklyLimitDialogState extends State<_WeeklyLimitDialog> {
                   ),
                 ),
                 const SizedBox(height: 12),
-                // Pill
                 Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
                   decoration: BoxDecoration(
                     color: AppColors.amber500.withValues(alpha: 0.14),
                     borderRadius: BorderRadius.circular(999),
@@ -280,9 +314,9 @@ class _WeeklyLimitDialogState extends State<_WeeklyLimitDialog> {
                       color: AppColors.amber400.withValues(alpha: 0.4),
                     ),
                   ),
-                  child: const Text(
-                    'Weekly Fair-Use Protection (10 / Week)',
-                    style: TextStyle(
+                  child: Text(
+                    'Weekly Fair-Use Protection (${copy.limit} / Week)',
+                    style: const TextStyle(
                       color: AppColors.amber400,
                       fontSize: 11.5,
                       fontWeight: FontWeight.w700,
@@ -291,7 +325,7 @@ class _WeeklyLimitDialogState extends State<_WeeklyLimitDialog> {
                 ),
                 const SizedBox(height: 14),
                 Text(
-                  title,
+                  copy.title,
                   textAlign: TextAlign.center,
                   style: const TextStyle(
                     color: Colors.white,
@@ -302,7 +336,7 @@ class _WeeklyLimitDialogState extends State<_WeeklyLimitDialog> {
                 ),
                 const SizedBox(height: 10),
                 Text(
-                  message,
+                  copy.message,
                   textAlign: TextAlign.center,
                   style: const TextStyle(
                     color: AppColors.slate300,
@@ -311,7 +345,6 @@ class _WeeklyLimitDialogState extends State<_WeeklyLimitDialog> {
                   ),
                 ),
                 const SizedBox(height: 18),
-                // 4 Live Countdown Boxes
                 Row(
                   children: [
                     _CountdownBox(
@@ -367,7 +400,10 @@ class _WeeklyLimitDialogState extends State<_WeeklyLimitDialog> {
                           'Got It, Thanks',
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700),
+                          style: TextStyle(
+                            fontSize: 13,
+                            fontWeight: FontWeight.w700,
+                          ),
                         ),
                       ),
                     ),

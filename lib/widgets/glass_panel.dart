@@ -641,28 +641,32 @@ class ResumindBrandLogo extends StatelessWidget {
       children: [
         ResumindLogoIcon(size: iconSize),
         const SizedBox(width: 10),
-        RichText(
-          text: TextSpan(
-            children: [
-              TextSpan(
-                text: 'Resumind ',
-                style: TextStyle(
-                  color: Colors.white,
-                  fontSize: fontSize,
-                  fontWeight: FontWeight.w800,
-                  letterSpacing: -0.4,
+        Flexible(
+          child: RichText(
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            text: TextSpan(
+              children: [
+                TextSpan(
+                  text: 'Resumind ',
+                  style: TextStyle(
+                    color: Colors.white,
+                    fontSize: fontSize,
+                    fontWeight: FontWeight.w800,
+                    letterSpacing: -0.4,
+                  ),
                 ),
-              ),
-              TextSpan(
-                text: 'AI',
-                style: TextStyle(
-                  color: AppColors.electric400,
-                  fontSize: fontSize,
-                  fontWeight: FontWeight.w800,
-                  letterSpacing: -0.4,
+                TextSpan(
+                  text: 'AI',
+                  style: TextStyle(
+                    color: AppColors.electric400,
+                    fontSize: fontSize,
+                    fontWeight: FontWeight.w800,
+                    letterSpacing: -0.4,
+                  ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ],
@@ -727,12 +731,16 @@ class ByDaniyalBadge extends StatelessWidget {
               ),
             ),
             const SizedBox(width: 6),
-            Text(
-              label,
-              style: TextStyle(
-                color: AppColors.slate200,
-                fontSize: compact ? 11.5 : 12.5,
-                fontWeight: FontWeight.w700,
+            Flexible(
+              child: Text(
+                label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  color: AppColors.slate200,
+                  fontSize: compact ? 11.5 : 12.5,
+                  fontWeight: FontWeight.w700,
+                ),
               ),
             ),
             const SizedBox(width: 4),

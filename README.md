@@ -1,39 +1,31 @@
-# Resumind AI — Mobile App (Flutter)
+# Resumind AI v2.0 — Mobile App (Flutter)
 
-**Analyze, Optimize, and Build High-Impact Resumes with AI.**
+**Analyze, Optimize, Match, and Build High-Impact Careers with AI.**
 
-Resumind AI is a production-ready Flutter mobile application connected to the live Resumind AI backend (`https://resumind-iota-eight.vercel.app/api/v1`). It pairs an evidence-backed **100-point AI ATS Resume Analyzer** with a real-time **A4 Vector Resume Builder Studio** featuring 5 customizable templates and an authentic **AI Resume Coach**.
+Resumind AI v2.0 is a production-ready Flutter mobile application connected to the live Resumind AI backend (`https://resumind-iota-eight.vercel.app/api/v1`), built in a signature **Pure Black, Crisp White & Electric Blue** dark aesthetic.
 
 ---
 
-## Key Features
+## Core Modules & Features
 
-- **100-Point AI ATS Resume Analyzer**: Upload `PDF`, `DOCX`, or `TXT` files (parsed locally on-device) or paste resume text for a 6-category rubric breakdown, missing keyword gap analysis, severity-ranked issues, and one-tap bullet rewrites.
-- **A4 Resume Builder Studio**: Real-time proportional A4 preview (`794×1123`) across 5 recruiter-tested templates (**Modern**, **Classic**, **Minimal**, **Executive**, **Creative**) with 8 curated accent swatches and an unlimited custom hex color picker.
-- **Selectable-Text Vector PDF Export**: Generates genuine vector A4 PDFs (never screenshots) ready for ATS parsers and instant sharing.
-- **Truthful AI Coach**: Proposes executive summary and impact-bullet upgrades plus targeted follow-up questions without fabricating credentials or metrics.
-- **Weekly Fair-Use Quota**: 10 new resume builds and 10 AI ATS analyses per week per account, with unlimited editing and PDF exports of saved resumes.
+1. **100-Point AI ATS Resume Analyzer**: Upload `PDF`, `DOCX`, or `TXT` files (parsed locally on-device) or paste resume text for a 6-category rubric breakdown, missing keyword gap analysis, severity-ranked issues, and one-tap bullet rewrites.
+2. **5-Template A4 Resume Builder + AI Import + Tailored Versions**:
+   - Real-time proportional A4 preview across 5 recruiter-tested templates (**Modern**, **Classic**, **Minimal**, **Executive**, **Creative**) with unlimited custom hex accent shades.
+   - **AI Resume Import**: Upload any existing PDF/DOCX/TXT resume to auto-populate every section via `/ai/parse-resume`.
+   - **Tailored Versions Tab**: View, approve (`draft`/`approved`), inspect truthfulness warnings, and export job-tailored resume versions.
+   - **Selectable-Text Vector PDF Export**: Generates genuine vector A4 PDFs (never screenshots) ready for ATS parsers.
+3. **AI Cover Letter Studio**: Generate, edit, customize accent colors, preview live A4 layouts across 3 templates (**Modern**, **Executive**, **Classic**) and 4 tones, and export selectable-text vector PDFs or plain text.
+4. **Live Job Discovery, Explainable AI Match & Resume Tailoring**:
+   - Search live listings across global feeds & public company ATS boards (Greenhouse, Lever, Ashby), bookmark/dismiss jobs, or import external job URLs.
+   - Run **Explainable AI Match** (0–100% score across 6 weighted criteria with matched/missing skill gaps) and **Tailor Resume for Job** in one tap.
+5. **SaaS Account, Quotas, Legal & Role-Gated Admin**:
+   - Hardware-encrypted JWT storage (`flutter_secure_storage`), password reset flow, editable Profile & Job Preferences, dynamic 4-quota weekly limits with live reset countdown, JSON data export & permanent account deletion, Plans & Pricing, Privacy Policy & Terms of Service, and an Admin Console visible strictly when `user.role == 'admin'`.
 
 ---
 
 ## Dependencies & Packages
 
 All Flutter packages are declared in [`pubspec.yaml`](./pubspec.yaml) and documented with their purpose in [`DEPENDENCIES.md`](./DEPENDENCIES.md).
-
-| Package | Version | Purpose |
-| :--- | :--- | :--- |
-| `provider` | `^6.1.2` | State management (`AuthProvider` & quota sync) |
-| `http` | `^1.2.2` | REST client for `/api/v1` endpoints |
-| `shared_preferences` | `^2.3.2` | Local JWT & user profile persistence |
-| `google_fonts` | `^6.2.1` | Inter & Merriweather typography |
-| `file_picker` | `^8.1.2` | Native PDF / DOCX / TXT file selection |
-| `syncfusion_flutter_pdf` | `^28.2.12` | Local PDF text extraction |
-| `archive` & `xml` | `^3.6.1` / `^6.5.0` | Local DOCX text extraction |
-| `pdf` & `printing` | `^3.11.1` / `^5.13.4` | Selectable-text vector A4 PDF compilation & sharing |
-| `flutter_colorpicker` | `^1.1.0` | Custom hex accent shade picker |
-| `url_launcher` | `^6.3.1` | External links |
-| `intl` | `^0.20.2` | Date & quota reset formatting |
-| `cupertino_icons` | `^1.0.8` | Icon support |
 
 ---
 
@@ -47,9 +39,9 @@ flutter pub get
 flutter analyze
 flutter test
 
-# 3. Run on a connected device or emulator
-flutter run
+# 3. Run on a connected device or emulator (optional custom API URL)
+flutter run --dart-define=API_BASE_URL=https://resumind-iota-eight.vercel.app/api/v1
 
-# 4. Build an installable APK
+# 4. Build an installable signed release APK
 flutter build apk --release
 ```

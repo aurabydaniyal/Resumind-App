@@ -75,20 +75,29 @@ class ResumindAppBar extends StatelessWidget implements PreferredSizeWidget {
                 ),
                 const SizedBox(width: 10),
               ],
-              ResumindBrandLogo(
-                iconSize: 34,
-                fontSize: 17,
-                onTap: () {
-                  final isAuth = context.read<AuthProvider>().isAuthenticated;
-                  final target = isAuth ? '/dashboard' : '/';
-                  if (currentRoute != target) {
-                    Navigator.of(context)
-                        .pushNamedAndRemoveUntil(target, (r) => false);
-                  }
-                },
+              Expanded(
+                child: Align(
+                  alignment: Alignment.centerLeft,
+                  child: ResumindBrandLogo(
+                    iconSize: 34,
+                    fontSize: 17,
+                    onTap: () {
+                      final isAuth =
+                          context.read<AuthProvider>().isAuthenticated;
+                      final target = isAuth ? '/dashboard' : '/';
+                      if (currentRoute != target) {
+                        Navigator.of(context)
+                            .pushNamedAndRemoveUntil(target, (r) => false);
+                      }
+                    },
+                  ),
+                ),
               ),
-              const Spacer(),
-              const ByDaniyalBadge(label: 'By Daniyal', compact: true),
+              const SizedBox(width: 8),
+              const Flexible(
+                flex: 0,
+                child: ByDaniyalBadge(label: 'By Daniyal', compact: true),
+              ),
               ...?extraActions,
               const SizedBox(width: 8),
               Builder(
@@ -154,7 +163,7 @@ class ResumindDrawer extends StatelessWidget {
 
             if (auth.isAuthenticated && user != null)
               Container(
-                margin: const EdgeInsets.fromLTRB(14, 16, 14, 4),
+                margin: const EdgeInsets.fromLTRB(14, 14, 14, 4),
                 padding: const EdgeInsets.all(14),
                 decoration: BoxDecoration(
                   color: AppColors.space900,
@@ -172,12 +181,16 @@ class ResumindDrawer extends StatelessWidget {
                             gradient: const LinearGradient(
                               begin: Alignment.topLeft,
                               end: Alignment.bottomRight,
-                              colors: [AppColors.electric500, AppColors.electric700],
+                              colors: [
+                                AppColors.electric500,
+                                AppColors.electric700,
+                              ],
                             ),
                             borderRadius: BorderRadius.circular(14),
                             boxShadow: [
                               BoxShadow(
-                                color: AppColors.electric600.withValues(alpha: 0.4),
+                                color: AppColors.electric600
+                                    .withValues(alpha: 0.4),
                                 blurRadius: 12,
                               ),
                             ],
@@ -197,15 +210,45 @@ class ResumindDrawer extends StatelessWidget {
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Text(
-                                user.name,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(
-                                  color: Colors.white,
-                                  fontWeight: FontWeight.w700,
-                                  fontSize: 14.5,
-                                ),
+                              Row(
+                                children: [
+                                  Expanded(
+                                    child: Text(
+                                      user.name,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: const TextStyle(
+                                        color: Colors.white,
+                                        fontWeight: FontWeight.w700,
+                                        fontSize: 14.5,
+                                      ),
+                                    ),
+                                  ),
+                                  const SizedBox(width: 6),
+                                  Container(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 7,
+                                      vertical: 2,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      color: AppColors.electric600
+                                          .withValues(alpha: 0.18),
+                                      borderRadius: BorderRadius.circular(999),
+                                      border: Border.all(
+                                        color: AppColors.electric400
+                                            .withValues(alpha: 0.4),
+                                      ),
+                                    ),
+                                    child: Text(
+                                      user.planLabel.toUpperCase(),
+                                      style: const TextStyle(
+                                        color: AppColors.electric400,
+                                        fontSize: 9,
+                                        fontWeight: FontWeight.w800,
+                                      ),
+                                    ),
+                                  ),
+                                ],
                               ),
                               const SizedBox(height: 2),
                               Text(
@@ -222,19 +265,49 @@ class ResumindDrawer extends StatelessWidget {
                         ),
                       ],
                     ),
-                    const SizedBox(height: 14),
-                    _DrawerMiniQuota(
-                      label: 'Builds',
-                      remaining: quota.resumesRemaining,
-                      limit: quota.resumesLimit,
-                      depleted: quota.isResumeLimitReached,
+                    const SizedBox(height: 12),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: _DrawerMiniQuota(
+                            label: 'Builds',
+                            remaining: quota.resumesRemaining,
+                            limit: quota.resumesLimit,
+                            depleted: quota.isResumeLimitReached,
+                          ),
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: _DrawerMiniQuota(
+                            label: 'AI Scans',
+                            remaining: quota.analysesRemaining,
+                            limit: quota.analysesLimit,
+                            depleted: quota.isAnalysisLimitReached,
+                          ),
+                        ),
+                      ],
                     ),
-                    const SizedBox(height: 10),
-                    _DrawerMiniQuota(
-                      label: 'AI Scans',
-                      remaining: quota.analysesRemaining,
-                      limit: quota.analysesLimit,
-                      depleted: quota.isAnalysisLimitReached,
+                    const SizedBox(height: 8),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: _DrawerMiniQuota(
+                            label: 'Letters',
+                            remaining: quota.coverLettersRemaining,
+                            limit: quota.coverLettersLimit,
+                            depleted: quota.isCoverLetterLimitReached,
+                          ),
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: _DrawerMiniQuota(
+                            label: 'Jobs',
+                            remaining: quota.jobSearchesRemaining,
+                            limit: quota.jobSearchesLimit,
+                            depleted: quota.isJobSearchLimitReached,
+                          ),
+                        ),
+                      ],
                     ),
                   ],
                 ),
@@ -243,7 +316,8 @@ class ResumindDrawer extends StatelessWidget {
             // Menu Items
             Expanded(
               child: ListView(
-                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                 children: [
                   _DrawerNavItem(
                     icon: LucideIcons.home,
@@ -252,12 +326,18 @@ class ResumindDrawer extends StatelessWidget {
                     onTap: () => _navigate(context, '/'),
                   ),
                   if (auth.isAuthenticated) ...[
-                    const _DrawerSectionLabel('WORKSPACE'),
+                    const _DrawerSectionLabel('CORE SUITE'),
                     _DrawerNavItem(
                       icon: LucideIcons.layoutDashboard,
                       label: 'Candidate Hub',
                       selected: currentRoute == '/dashboard',
                       onTap: () => _navigate(context, '/dashboard'),
+                    ),
+                    _DrawerNavItem(
+                      icon: LucideIcons.briefcase,
+                      label: 'Find Live Jobs & Match',
+                      selected: currentRoute == '/jobs',
+                      onTap: () => _navigate(context, '/jobs'),
                     ),
                     _DrawerNavItem(
                       icon: LucideIcons.fileEdit,
@@ -266,11 +346,18 @@ class ResumindDrawer extends StatelessWidget {
                       onTap: () => _navigate(context, '/builder'),
                     ),
                     _DrawerNavItem(
+                      icon: LucideIcons.feather,
+                      label: 'AI Cover Letter Studio',
+                      selected: currentRoute == '/cover-letter',
+                      onTap: () => _navigate(context, '/cover-letter'),
+                    ),
+                    _DrawerNavItem(
                       icon: LucideIcons.fileSearch,
                       label: 'AI Resume Analyzer',
                       selected: currentRoute == '/analyzer',
                       onTap: () => _navigate(context, '/analyzer'),
                     ),
+                    const _DrawerSectionLabel('LIBRARY & ACCOUNT'),
                     _DrawerNavItem(
                       icon: LucideIcons.files,
                       label: 'My Saved Resumes',
@@ -284,11 +371,26 @@ class ResumindDrawer extends StatelessWidget {
                       onTap: () => _navigate(context, '/analyses'),
                     ),
                     _DrawerNavItem(
+                      icon: LucideIcons.creditCard,
+                      label: 'Plans & Pricing',
+                      selected: currentRoute == '/pricing',
+                      onTap: () => _navigate(context, '/pricing'),
+                    ),
+                    _DrawerNavItem(
                       icon: LucideIcons.userCheck,
-                      label: 'Account & Quota',
+                      label: 'Account, Preferences & Data',
                       selected: currentRoute == '/account',
                       onTap: () => _navigate(context, '/account'),
                     ),
+                    if (auth.isAdmin) ...[
+                      const _DrawerSectionLabel('ADMINISTRATION'),
+                      _DrawerNavItem(
+                        icon: LucideIcons.userCog,
+                        label: 'Admin Console',
+                        selected: currentRoute == '/admin',
+                        onTap: () => _navigate(context, '/admin'),
+                      ),
+                    ],
                   ] else ...[
                     const _DrawerSectionLabel('GET STARTED'),
                     _DrawerNavItem(
@@ -303,14 +405,33 @@ class ResumindDrawer extends StatelessWidget {
                       selected: currentRoute == '/register',
                       onTap: () => _navigate(context, '/register'),
                     ),
+                    _DrawerNavItem(
+                      icon: LucideIcons.creditCard,
+                      label: 'Plans & Pricing',
+                      selected: currentRoute == '/pricing',
+                      onTap: () => _navigate(context, '/pricing'),
+                    ),
                   ],
+                  const _DrawerSectionLabel('LEGAL'),
+                  _DrawerNavItem(
+                    icon: LucideIcons.shield,
+                    label: 'Privacy Policy',
+                    selected: currentRoute == '/privacy',
+                    onTap: () => _navigate(context, '/privacy'),
+                  ),
+                  _DrawerNavItem(
+                    icon: LucideIcons.scale,
+                    label: 'Terms of Service',
+                    selected: currentRoute == '/terms',
+                    onTap: () => _navigate(context, '/terms'),
+                  ),
                 ],
               ),
             ),
 
             // Footer
             Container(
-              padding: const EdgeInsets.fromLTRB(16, 14, 16, 16),
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 14),
               decoration: BoxDecoration(
                 border: Border(
                   top: BorderSide(color: Colors.white.withValues(alpha: 0.08)),
@@ -343,7 +464,7 @@ class ResumindDrawer extends StatelessWidget {
                         ),
                       ),
                     ),
-                    const SizedBox(height: 12),
+                    const SizedBox(height: 10),
                   ],
                   const ByDaniyalBadge(
                     label: 'Developed by Daniyal',
@@ -366,7 +487,7 @@ class _DrawerSectionLabel extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.fromLTRB(12, 16, 12, 8),
+      padding: const EdgeInsets.fromLTRB(12, 14, 12, 6),
       child: Text(
         text,
         style: const TextStyle(
@@ -403,26 +524,33 @@ class _DrawerMiniQuota extends StatelessWidget {
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            Text(
-              label,
-              style: const TextStyle(color: AppColors.slate400, fontSize: 11),
+            Flexible(
+              child: Text(
+                label,
+                overflow: TextOverflow.ellipsis,
+                style:
+                    const TextStyle(color: AppColors.slate400, fontSize: 10.5),
+              ),
             ),
             Text(
               '$remaining/$limit',
               style: TextStyle(
                 color: depleted ? AppColors.amber400 : Colors.white,
-                fontSize: 11.5,
+                fontSize: 11,
                 fontWeight: FontWeight.w800,
               ),
             ),
           ],
         ),
-        const SizedBox(height: 6),
+        const SizedBox(height: 5),
         ClipRRect(
           borderRadius: BorderRadius.circular(99),
           child: Stack(
             children: [
-              Container(height: 4, color: Colors.white.withValues(alpha: 0.08)),
+              Container(
+                height: 4,
+                color: Colors.white.withValues(alpha: 0.08),
+              ),
               FractionallySizedBox(
                 widthFactor: fraction,
                 child: Container(height: 4, color: color),
@@ -451,7 +579,7 @@ class _DrawerNavItem extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      margin: const EdgeInsets.only(bottom: 4),
+      margin: const EdgeInsets.only(bottom: 3),
       decoration: BoxDecoration(
         color: selected ? AppColors.electric600.withValues(alpha: 0.16) : null,
         borderRadius: BorderRadius.circular(12),
@@ -489,7 +617,7 @@ class _DrawerNavItem extends StatelessWidget {
           style: TextStyle(
             color: selected ? Colors.white : AppColors.slate300,
             fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
-            fontSize: 14,
+            fontSize: 13.5,
           ),
         ),
         trailing: selected

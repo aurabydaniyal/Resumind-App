@@ -7,11 +7,13 @@ import '../models/analysis_model.dart';
 import '../models/resume_model.dart';
 import '../providers/auth_provider.dart';
 import '../services/api_service.dart';
+import '../services/document_parser_service.dart';
 import '../services/pdf_generator_service.dart';
 import '../widgets/a4_resume_viewport.dart';
 import '../widgets/color_picker_modal.dart';
 import '../widgets/glass_panel.dart';
 import '../widgets/navbar_drawer.dart';
+import '../widgets/resumind_bottom_nav.dart';
 import '../widgets/weekly_limit_modal.dart';
 
 class BuilderScreen extends StatefulWidget {
@@ -28,6 +30,7 @@ class _BuilderScreenState extends State<BuilderScreen> {
   bool _loading = false;
   bool _saving = false;
   bool _exporting = false;
+  bool _importingAi = false;
   bool _previewMode = false;
   int _activeTab = 0;
   int _aiRevision = 0;
@@ -189,6 +192,167 @@ class _BuilderScreenState extends State<BuilderScreen> {
     );
   }
 
+  Future<void> _importExistingResumeViaAi() async {
+    setState(() => _importingAi = true);
+    try {
+      final file = await DocumentParserService().pickAndExtractResume();
+      if (file == null || !mounted) return;
+      final parsed = await context
+          .read<AuthProvider>()
+          .apiService
+          .parseResume(file.extractedText);
+      if (!mounted) return;
+
+      final confirmed = await showModalBottomSheet<bool>(
+        context: context,
+        backgroundColor: Colors.transparent,
+        isScrollControlled: true,
+        builder: (ctx) => Container(
+          padding: const EdgeInsets.fromLTRB(18, 16, 18, 24),
+          decoration: BoxDecoration(
+            color: AppColors.space950,
+            borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+            border: Border(
+              top: BorderSide(color: AppColors.electric500.withValues(alpha: 0.4)),
+            ),
+          ),
+          child: SafeArea(
+            top: false,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    const Icon(
+                      LucideIcons.sparkles,
+                      size: 18,
+                      color: AppColors.electric400,
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        'AI Parsed "${file.fileName}"',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 16.5,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 10),
+                Text(
+                  'Review extracted sections before replacing current Builder fields:',
+                  style: const TextStyle(color: AppColors.slate400, fontSize: 12.5),
+                ),
+                const SizedBox(height: 12),
+                GlassPanel(
+                  fillColor: AppColors.space850,
+                  padding: const EdgeInsets.all(14),
+                  borderRadius: 16,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Name: ${parsed.personalInfo.fullName.isEmpty ? "Not detected" : parsed.personalInfo.fullName}',
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 13.5,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        'Role: ${parsed.targetRole.isEmpty ? "Not detected" : parsed.targetRole}',
+                        style: const TextStyle(color: AppColors.slate300, fontSize: 12.5),
+                      ),
+                      const SizedBox(height: 6),
+                      Text(
+                        'Experience: ${parsed.experience.length}  •  Education: ${parsed.education.length}  •  Projects: ${parsed.projects.length}  •  Skill Groups: ${parsed.skills.length}',
+                        style: const TextStyle(
+                          color: AppColors.electric400,
+                          fontSize: 12,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                      if (parsed.summary.trim().isNotEmpty) ...[
+                        const SizedBox(height: 8),
+                        Text(
+                          parsed.summary.trim(),
+                          maxLines: 3,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            color: AppColors.slate400,
+                            fontSize: 12,
+                            height: 1.4,
+                          ),
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 16),
+                Row(
+                  children: [
+                    Expanded(
+                      child: SecondaryGlassBtn(
+                        label: 'Cancel',
+                        height: 46,
+                        fullWidth: true,
+                        onPressed: () => Navigator.of(ctx).pop(false),
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Btn3D(
+                        height: 46,
+                        fullWidth: true,
+                        onPressed: () => Navigator.of(ctx).pop(true),
+                        child: const Text('Populate Builder'),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+
+      if (confirmed == true && mounted) {
+        setState(() {
+          _resume = parsed.copyWith(
+            id: _resume.id,
+            selectedTemplate: _resume.selectedTemplate,
+            accentColor: _resume.accentColor,
+          );
+          _titleCtrl.text = parsed.title;
+          _aiRevision++;
+        });
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Resume imported! Review each tab and tap Save.'),
+          ),
+        );
+      }
+    } on ApiException catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(e.message)));
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(e.toString().replaceFirst('Exception: ', ''))),
+      );
+    } finally {
+      if (mounted) setState(() => _importingAi = false);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final quota = context.watch<AuthProvider>().weeklyQuota;
@@ -198,6 +362,7 @@ class _BuilderScreenState extends State<BuilderScreen> {
       backgroundColor: AppColors.space950,
       appBar: const ResumindAppBar(currentRoute: '/builder', showBackButton: true),
       endDrawer: const ResumindDrawer(currentRoute: '/builder'),
+      bottomNavigationBar: const ResumindBottomNav(currentRoute: '/builder'),
       body: _loading
           ? const Center(
               child: ResumindLoader(
@@ -294,6 +459,45 @@ class _BuilderScreenState extends State<BuilderScreen> {
                               ),
                             ),
                           ],
+                          const SizedBox(width: 8),
+                          SizedBox(
+                            height: 36,
+                            child: OutlinedButton.icon(
+                              onPressed: _importingAi ? null : _importExistingResumeViaAi,
+                              icon: _importingAi
+                                  ? const SizedBox(
+                                      width: 13,
+                                      height: 13,
+                                      child: CircularProgressIndicator(
+                                        strokeWidth: 2,
+                                        color: AppColors.electric400,
+                                      ),
+                                    )
+                                  : const Icon(
+                                      LucideIcons.uploadCloud,
+                                      size: 14,
+                                      color: AppColors.electric400,
+                                    ),
+                              label: Text(
+                                _importingAi ? 'Parsing...' : 'AI Import',
+                                style: const TextStyle(
+                                  color: AppColors.electric400,
+                                  fontSize: 11.5,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                              style: OutlinedButton.styleFrom(
+                                padding: const EdgeInsets.symmetric(horizontal: 10),
+                                backgroundColor: AppColors.space900,
+                                side: BorderSide(
+                                  color: AppColors.electric500.withValues(alpha: 0.45),
+                                ),
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(10),
+                                ),
+                              ),
+                            ),
+                          ),
                         ],
                       ),
                       const SizedBox(height: 8),
@@ -446,7 +650,10 @@ class _BuilderScreenState extends State<BuilderScreen> {
                         )
                       : SingleChildScrollView(
                           padding: const EdgeInsets.fromLTRB(16, 12, 16, 36),
-                          child: _buildActiveSection(),
+                          child: KeyedSubtree(
+                            key: ValueKey('section-$_activeTab-$_aiRevision'),
+                            child: _buildActiveSection(),
+                          ),
                         ),
                 ),
               ],
