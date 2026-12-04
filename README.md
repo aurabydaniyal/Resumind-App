@@ -40,7 +40,7 @@ flutter analyze
 flutter test
 
 # 3. Run on a connected device or emulator (optional custom API URL)
-flutter run --dart-define=API_BASE_URL=https://resumind-iota-eight.vercel.app/api/v1
+flutter run --dart-define=API_BASE_URL=https://resumind-MAIN_URL.vercel.app/api/v1
 
 # 4. Build an installable signed release APK
 flutter build apk --release
